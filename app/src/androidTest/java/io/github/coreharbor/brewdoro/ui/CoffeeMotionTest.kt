@@ -2,6 +2,11 @@
 package io.github.coreharbor.brewdoro.ui
 
 import android.provider.Settings
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +34,46 @@ class CoffeeMotionTest {
         val map = image.toPixelMap()
         return IntArray(image.width * image.height) { index -> map[index % image.width, index / image.width].hashCode() }
     }
+    @Test fun steamAboveFullCupMovesAndFadesOnPause() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val original = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        var running by mutableStateOf(false)
+        fun aboveRim(): IntArray {
+            val image = compose.onNodeWithTag("cup_area").captureToImage()
+            val pixels = image.toPixelMap()
+            return IntArray(image.width * (image.height * 18 / 104)) { i ->
+                pixels[i % image.width, i / image.width].hashCode()
+            }
+        }
+        try {
+            shell("settings put global animator_duration_scale 1")
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                Box(Modifier.testTag("cup_area").padding(top = 18.dp)) {
+                    CoffeeCup(1f, animate = running, focus = true)
+                }
+            }
+            compose.mainClock.advanceTimeBy(32)
+            val clear = aboveRim()
+            compose.runOnUiThread { running = true }
+            compose.mainClock.advanceTimeBy(900)
+            val visible = aboveRim()
+            assertFalse(clear.contentEquals(visible))
+            compose.mainClock.advanceTimeBy(800)
+            assertFalse(visible.contentEquals(aboveRim()))
+            compose.runOnUiThread { running = false }
+            compose.mainClock.advanceTimeBy(160)
+            assertFalse(clear.contentEquals(aboveRim()))
+            compose.mainClock.advanceTimeBy(800)
+            assertArrayEquals(clear, aboveRim())
+        } finally {
+            compose.runOnUiThread { running = false }
+            compose.mainClock.advanceTimeBy(800)
+            shell("settings put global animator_duration_scale $original")
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
     @Test fun midlevelSurfaceRendersDifferentFramesThenSettlesAndHonorsReducedMotion() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val original = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)

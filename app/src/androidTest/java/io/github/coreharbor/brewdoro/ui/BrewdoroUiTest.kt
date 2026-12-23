@@ -165,6 +165,22 @@ class BrewdoroUiTest {
         compose.runOnIdle { assertEquals(TimerStatus.IDLE, state.status) }
     }
 
+    @Test fun beanRowKeepsProgressAccessibleWithoutDuplicateText() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        state = TimerSnapshot(completedFocus = 1)
+        launch()
+        val row = compose.onNodeWithTag("session_label")
+        val second = context.getString(R.string.session_position, 2)
+        row.assertIsDisplayed().assertContentDescriptionEquals(second)
+        compose.onNodeWithText(second).assertDoesNotExist()
+        compose.onNodeWithTag("preset_SHORT_BREAK").performClick()
+        row.assertContentDescriptionEquals(context.getString(R.string.cycle_completed, 1))
+        compose.onNodeWithTag("reset_timer").performClick()
+        row.assertContentDescriptionEquals(context.getString(R.string.cycle_completed, 0))
+        compose.onNodeWithTag("preset_FOCUS").performClick()
+        row.assertContentDescriptionEquals(context.getString(R.string.session_position, 1))
+    }
+
     @Test fun mainIsMinimalInLinuxOrderWithHorizontalAccessiblePresets() {
         launch()
         for (tag in listOf("mode_label", "session_label", "timer_digits", "coffee_cup", "primary_action", "reset_timer", "duration_presets")) {

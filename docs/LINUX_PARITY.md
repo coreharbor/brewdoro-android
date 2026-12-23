@@ -15,9 +15,15 @@ User feedback (2026-10-15): first Android preview has the wrong colors and is to
 
 Flat header with a small settings gear (and functional locale control if retained). No giant title, tagline, explanatory cards, permission banners, settings forms, reset explanations or vertically stacked mode cards.
 
-Centered content max 296dp wide: small uppercase mode, muted session counter, 68sp light timer, 136x86dp cup, outlined/translucent 48dp primary action with 12dp corners, quiet reset text, then three horizontal duration presets. Match Linux order and gaps (4/12/18/26/8/28dp) in portrait. In wide, short viewports use a dedicated two-column adaptation: original cup at left, mode/session/timer and primary/reset/presets at right. Ordinary landscape at normal font must fit without scrolling (including compact 640x360dp); retain scrolling fallback for very short windows/large fonts. Preserve Android minimum 48dp touch targets, safe screen insets and accessible labels. Rotation must not restart or pause a running session; paused time and open settings/drafts survive Activity recreation.
+Centered content max 296dp wide: small uppercase mode, four coffee beans when the cycle is enabled, 68sp light timer, 136x86dp cup, outlined/translucent 48dp primary action with 12dp corners, quiet reset text, then three horizontal duration presets. Portrait spacing in dp is 10/8/18/26/8/28 from the mode label down. In wide, short viewports use a dedicated two-column adaptation: original cup at left, mode/session/timer and primary/reset/presets at right. Ordinary landscape at normal font must fit without scrolling (including compact 640x360dp); retain scrolling fallback for very short windows/large fonts. Preserve Android minimum 48dp touch targets, safe screen insets and accessible labels. Rotation must not restart or pause a running session; paused time and open settings/drafts survive Activity recreation.
 
-Use exact Linux palette: background #24283b, header #1f2335, surface #292e42, primary text #c0caf5, secondary #a9b1d6, muted/cup outline #737aa2, accent #3d59a1 / light #7aa2f7, liquid rgba(0.878,0.686,0.408,1). Disable dynamic colors. No brown theme, saucer, steam, foam or invented decorative shapes. Port the exact original cup curves and rounded liquid.
+Use #24283b across the timer and its header, #1f2335 for the settings header, #9199bc for reset text, surface #292e42, primary text #c0caf5, secondary #a9b1d6, muted/cup outline #737aa2, accent #3d59a1 / light #7aa2f7, liquid rgba(0.878,0.686,0.408,1). Disable dynamic colors. No brown theme, saucer, foam or invented decorative shapes. Keep the original cup curves and rounded liquid. Android adds three subtle steam wisps above the rim during running focus only. They fade during the last fifth of focus and on pause. Respect reduced motion and leave the layout unchanged.
+
+### Android session indicator
+
+Each bean represents one of four focus sessions. Completed sessions are solid gold. The selected focus has a gold outline while idle, running or paused. Future sessions are slate. During a break there is no active focus, so only completed beans are gold. The long break ends with a fresh cycle. Color changes take 300 ms.
+
+The indicator exposes a single localized description for screen readers. During focus it gives the session number. During breaks it gives the completed count, including zero after a reset. Turning the cycle off hides the row.
 
 ## Settings and behavior
 

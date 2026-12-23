@@ -114,7 +114,7 @@ fun BrewdoroApp(
             Column(Modifier.fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).imePadding()) {
                 Row(
-                    Modifier.fillMaxWidth().background(LinuxPalette.Header)
+                    Modifier.fillMaxWidth().background(if (settingsVisible) LinuxPalette.Header else LinuxPalette.Background)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -202,7 +202,7 @@ private fun MainTimerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        CoffeeCup(coffeeFillFraction(state.mode, remainingMs, state.durationMs), animate = motionActive && state.status == TimerStatus.RUNNING)
+                        TimerCup(state, remainingMs, motionActive)
                     }
                     Column(Modifier.width(296.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         TimerReadout(state, remainingMs, compact = true)
@@ -229,7 +229,7 @@ private fun MainTimerScreen(
                 Column(Modifier.widthIn(max = 296.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     TimerReadout(state, remainingMs)
                     Spacer(Modifier.height(18.dp))
-                    CoffeeCup(coffeeFillFraction(state.mode, remainingMs, state.durationMs), animate = motionActive && state.status == TimerStatus.RUNNING)
+                    TimerCup(state, remainingMs, motionActive)
                     Spacer(Modifier.height(26.dp))
                     PrimaryAction(state, onStart, onPause, Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
@@ -243,13 +243,23 @@ private fun MainTimerScreen(
 }
 
 @Composable
+private fun TimerCup(state: TimerSnapshot, remainingMs: Long, motionActive: Boolean) {
+    CoffeeCup(
+        coffeeFillFraction(state.mode, remainingMs, state.durationMs),
+        animate = motionActive && state.status == TimerStatus.RUNNING,
+        focus = motionActive && state.mode == TimerMode.FOCUS &&
+            state.status in listOf(TimerStatus.RUNNING, TimerStatus.PAUSED),
+    )
+}
+
+@Composable
 private fun PrimaryAction(state: TimerSnapshot, onStart: () -> Unit, onPause: () -> Unit, modifier: Modifier) {
     val status = state.status
     OutlinedButton(
         onClick = if (status == TimerStatus.RUNNING) onPause else onStart,
         modifier = modifier.heightIn(min = 48.dp).testTag("primary_action"),
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, LinuxPalette.AccentLight.copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, LinuxPalette.AccentLight.copy(alpha = 0.72f)),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = LinuxPalette.Accent.copy(alpha = 0.28f), contentColor = LinuxPalette.Text),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -267,7 +277,7 @@ private fun PrimaryAction(state: TimerSnapshot, onStart: () -> Unit, onPause: ()
 private fun ResetAction(state: TimerSnapshot, onResetTimer: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(onClick = onResetTimer, modifier = modifier.heightIn(min = 48.dp).testTag("reset_timer")) {
         val label = if (state.canResetSession) R.string.reset_session else R.string.reset_short
-        Text(stringResource(label), fontSize = 13.sp, color = LinuxPalette.Muted, textAlign = TextAlign.Center)
+        Text(stringResource(label), fontSize = 13.sp, color = LinuxPalette.ResetText, textAlign = TextAlign.Center)
     }
 }
 
@@ -281,13 +291,11 @@ private fun TimerReadout(state: TimerSnapshot, remainingMs: Long, compact: Boole
         fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, textAlign = TextAlign.Center,
         lineHeight = if (compact) 16.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
         modifier = Modifier.testTag("mode_label"))
-    Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
     if (state.settings.cycleEnabled) {
-        Text(stringResource(R.string.session_position, sessionPosition(state)), color = LinuxPalette.Muted,
-            fontSize = 11.sp, lineHeight = if (compact) 16.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-            modifier = Modifier.testTag("session_label"))
+        Spacer(Modifier.height(if (compact) 2.dp else 10.dp))
+        SessionBeans(state)
     }
-    Spacer(Modifier.height(if (compact) 2.dp else 12.dp))
+    Spacer(Modifier.height(if (compact) 2.dp else 8.dp))
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // Normal phones use the exact Linux 68sp. Shrink only when large fonts/narrow space demand it.
@@ -314,10 +322,10 @@ private fun ModePicker(state: TimerSnapshot, onMode: (TimerMode) -> Unit) {
                 .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton, onClick = { onMode(mode) })
                 .semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.48f),
+                    modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else if (isSelected) 0.86f else 0.65f),
                     color = if (isSelected) LinuxPalette.Accent.copy(alpha = 0.28f) else LinuxPalette.Surface,
                     shape = RoundedCornerShape(10.dp),
-                    border = if (isSelected) BorderStroke(1.dp, LinuxPalette.AccentLight.copy(alpha = 0.45f)) else null,
+                    border = if (isSelected) BorderStroke(1.dp, LinuxPalette.AccentLight.copy(alpha = 0.72f)) else null,
                 ) {
                     Text(stringResource(R.string.preset_minutes, (state.settings.durationMs(mode) / 60_000L).toInt()),
                         modifier = Modifier.heightIn(min = 34.dp).padding(horizontal = 4.dp, vertical = 8.dp),

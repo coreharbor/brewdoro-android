@@ -7,7 +7,11 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -33,9 +37,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.coreharbor.brewdoro.R
 
-/** Original Cairo outline and palette; only the clipped liquid surface moves. */
+/** Original Cairo outline and palette; steam uses the existing gap above the rim. */
 @Composable
-internal fun CoffeeCup(fractionRemaining: Float, animate: Boolean = false) {
+internal fun CoffeeCup(fractionRemaining: Float, animate: Boolean = false, focus: Boolean = false) {
     val level = if (fractionRemaining.isFinite()) fractionRemaining.coerceIn(0f, 1f) else 0f
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -56,12 +60,18 @@ internal fun CoffeeCup(fractionRemaining: Float, animate: Boolean = false) {
         }.getOrDefault(false)
         awaitDispose { if (registered) context.contentResolver.unregisterContentObserver(observer) }
     }
-    val moving = animate && started && scale > 0f && level > 0f && level < 1f
+    val motionAllowed = started && scale > 0f && level > 0f
+    val moving = animate && motionAllowed && level < 1f
+    // Keep the fade alive only during a focus pause. Reset and breaks remove it immediately.
+    val steam = if (focus && motionAllowed) {
+        animateFloatAsState(if (animate) 1f else 0f, tween(650), label = "steam_visibility")
+    } else null
+    val fading by remember(steam) { derivedStateOf { (steam?.value ?: 0f) > 0f } }
     // InfiniteTransition is intentionally conditional: no work/idling loop when disabled or hidden.
-    val frame = if (moving) {
+    val frame = if (moving || (steam != null && (animate || fading))) {
         val transition = rememberInfiniteTransition(label = "coffee_surface")
-        transition.animateFloat(0f, CoffeeSurface.PERIOD_MS.toFloat(),
-            infiniteRepeatable(tween(CoffeeSurface.PERIOD_MS.toInt(), easing = LinearEasing), RepeatMode.Restart),
+        transition.animateFloat(0f, CoffeeSteam.LOOP_MS.toFloat(),
+            infiniteRepeatable(tween(CoffeeSteam.LOOP_MS.toInt(), easing = LinearEasing), RepeatMode.Restart),
             label = "coffee_phase")
     } else remember { mutableStateOf(0f) }
     val description = stringResource(R.string.cup_description, (level * 100).toInt())
@@ -73,6 +83,8 @@ internal fun CoffeeCup(fractionRemaining: Float, animate: Boolean = false) {
             translate((size.width - 136f * scale) / 2f, (size.height - 86f * scale) / 2f)
             scale(scale, scale, pivot = androidx.compose.ui.geometry.Offset.Zero)
         }) {
+            val opacity = (steam?.value ?: 0f) * CoffeeSteam.opacity(level)
+            if (opacity > 0f) drawSteam(frame.value.toLong(), opacity)
             val body = cupBodyPath()
             clipPath(body) {
                 // Linux inner_top = 12, inner_bottom = 72; inset 4 on both sides.
@@ -98,6 +110,26 @@ internal fun CoffeeCup(fractionRemaining: Float, animate: Boolean = false) {
             }
             drawPath(handle, LinuxPalette.Muted, style = Stroke(3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+    }
+}
+
+private fun DrawScope.drawSteam(elapsedMs: Long, opacity: Float) {
+    // The tips fade into the whitespace below the digits. The rim starts at y=8.
+    val base = CoffeeSteam.BASE_Y
+    for (wisp in CoffeeSteam.Wisp.entries) {
+        val path = Path()
+        for (step in 0..24) {
+            val rise = step / 24f
+            val x = wisp.x(rise, elapsedMs)
+            val y = base - rise * wisp.height
+            if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        val mist = Color(0xFFE2E5EC)
+        val brush = Brush.verticalGradient(
+            0f to mist.copy(alpha = 0f), 0.65f to mist, 1f to mist.copy(alpha = 0f),
+            startY = base - wisp.height, endY = base,
+        )
+        drawPath(path, brush, alpha = opacity, style = Stroke(1.55f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 

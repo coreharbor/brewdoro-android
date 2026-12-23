@@ -21,3 +21,12 @@ internal fun sessionPosition(state: TimerSnapshot): Int = when {
 }
 
 internal fun validMinutes(value: Int?): Boolean = value != null && value in 1..180
+
+internal enum class BeanState { COMPLETED, CURRENT, UPCOMING }
+
+internal fun beanState(state: TimerSnapshot, position: Int): BeanState = when {
+    position <= state.completedFocus -> BeanState.COMPLETED
+    state.mode == TimerMode.FOCUS && state.status != TimerStatus.FINISHED &&
+        position == sessionPosition(state) -> BeanState.CURRENT
+    else -> BeanState.UPCOMING
+}

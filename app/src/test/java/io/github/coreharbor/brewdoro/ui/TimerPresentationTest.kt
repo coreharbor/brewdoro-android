@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Brewdoro contributors. SPDX-License-Identifier: MIT
 package io.github.coreharbor.brewdoro.ui
 
+import io.github.coreharbor.brewdoro.domain.ClockReading
+import io.github.coreharbor.brewdoro.domain.TimerEngine
 import io.github.coreharbor.brewdoro.domain.TimerMode
 import io.github.coreharbor.brewdoro.domain.TimerSnapshot
 import io.github.coreharbor.brewdoro.domain.TimerStatus
@@ -35,6 +37,37 @@ class TimerPresentationTest {
             nextMode = TimerMode.SHORT_BREAK, completedFocus = 1)))
         assertEquals(4, sessionPosition(TimerSnapshot(status = TimerStatus.FINISHED, remainingMs = 0,
             nextMode = TimerMode.LONG_BREAK, completedFocus = 4)))
+    }
+
+    private fun beans(state: TimerSnapshot) = (1..4).map { beanState(state, it) }
+
+    @Test fun secondFocusKeepsItsOutlineThroughPauseAndTimerReset() {
+        val engine = TimerEngine()
+        val now = ClockReading(1_000_000L, 100_000L, "test")
+        val idle = TimerSnapshot(completedFocus = 1)
+        val active = engine.start(idle, now).snapshot
+        val paused = engine.pause(active, now).snapshot
+        val stopped = engine.resetFromMain(paused, now).snapshot
+        val second = listOf(BeanState.COMPLETED, BeanState.CURRENT, BeanState.UPCOMING, BeanState.UPCOMING)
+        for (state in listOf(idle, active, paused, stopped)) assertEquals(second, beans(state))
+        val cleared = engine.resetFromMain(stopped, now).snapshot
+        assertEquals(listOf(BeanState.CURRENT) + List(3) { BeanState.UPCOMING }, beans(cleared))
+    }
+
+    @Test fun onlyFocusHasAnOutlineAndBreaksKeepTheActualCompletedCount() {
+        for (count in 0..4) {
+            val state = TimerSnapshot(completedFocus = count)
+            for (mode in TimerMode.entries) {
+                val row = beans(state.copy(mode = mode))
+                assertEquals(List(count) { BeanState.COMPLETED }, row.take(count))
+                val current = if (mode == TimerMode.FOCUS && count < 4) 1 else 0
+                assertEquals(current, row.count { it == BeanState.CURRENT })
+                assertEquals(4 - count - current, row.count { it == BeanState.UPCOMING })
+            }
+        }
+        val finished = TimerSnapshot(status = TimerStatus.FINISHED, remainingMs = 0,
+            nextMode = TimerMode.SHORT_BREAK, completedFocus = 1)
+        assertEquals(listOf(BeanState.COMPLETED) + List(3) { BeanState.UPCOMING }, beans(finished))
     }
 
     @Test fun durationDraftRangeIsBounded() {

@@ -16,6 +16,7 @@ internal object LinuxPalette {
     val Text = Color(0xFFC0CAF5)
     val Secondary = Color(0xFFA9B1D6)
     val Muted = Color(0xFF737AA2)
+    val ResetText = Color(0xFF9199BC)
     val Accent = Color(0xFF3D59A1)
     val AccentHover = Color(0xFF4D6CB3)
     val AccentLight = Color(0xFF7AA2F7)
