@@ -46,6 +46,13 @@ class TimerRepository(
     }
 
     @Synchronized
+    fun resetFromMain(expectedGeneration: String): TimerView {
+        // A queued tap on the previous label must never clear the cycle.
+        if (snapshot.generation != expectedGeneration) return peek()
+        return transact(dismiss = true) { s, n -> engine.resetFromMain(s, n) }
+    }
+
+    @Synchronized
     fun resetTimer(): TimerView = transact(dismiss = true) { s, n -> engine.resetTimer(s, n) }
 
     @Synchronized

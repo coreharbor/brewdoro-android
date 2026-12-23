@@ -1,5 +1,7 @@
 # Linux visual parity correction
 
+[Поведение Linux и проверки для Android](LINUX_BEHAVIOR.md)
+
 User feedback (2026-10-15): first Android preview has the wrong colors and is too cluttered. Match the Linux application, not a new Material dashboard. Linux project is read-only.
 
 ## Authoritative references

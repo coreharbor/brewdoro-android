@@ -45,6 +45,19 @@ class AutomaticCycleRepositoryTest {
     private val store = Store(TimerSnapshot(settings = TimerSettings(1, 2, 3)), events)
     private val effects = Effects()
     private val repo = TimerRepository(store, clock, effects)
+    @Test fun repeatedOldTapCannotClearProgressButFreshTapPersistsReset() {
+        repo.start()
+        advance(60_000)
+        val active = repo.refresh().snapshot
+        val stopped = repo.resetFromMain(active.generation).snapshot
+        assertEquals(1, stopped.completedFocus)
+        assertEquals(stopped, repo.resetFromMain(active.generation).snapshot)
+        val cleared = repo.resetFromMain(stopped.generation).snapshot
+        assertEquals(0, cleared.completedFocus)
+        assertEquals(TimerMode.SHORT_BREAK, cleared.mode)
+        assertEquals(cleared, TimerRepository(store, clock, effects).peek().snapshot)
+    }
+
     private fun advance(ms: Long) { reading = reading.copy(wallMs = reading.wallMs + ms, elapsedMs = reading.elapsedMs + ms) }
 
     @Test fun automaticCompletionCommitsSchedulesThenNotifiesAndLeavesAlertAlone() {

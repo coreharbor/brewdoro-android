@@ -125,6 +125,41 @@ class TimerEngineTest {
         assertEquals(1L, paused.remainingMs)
         assertEquals(0, paused.completedFocus)
     }
+    @Test fun mainResetStopsFirstThenClearsProgressInPlace() {
+        for (mode in TimerMode.entries) {
+            val active = engine.start(TimerSnapshot(mode = mode, completedFocus = 2), now).snapshot
+            advance(1000)
+            for (s in listOf(active, engine.pause(active, now).snapshot)) {
+                assertFalse(s.canResetSession)
+                val stopped = engine.resetFromMain(s, now).snapshot
+                assertTrue(stopped.canResetSession)
+                assertEquals(2, stopped.completedFocus)
+                assertEquals(mode, stopped.mode)
+                assertEquals(active.durationMs, stopped.remainingMs)
+                val cleared = engine.resetFromMain(stopped, now).snapshot
+                assertFalse(cleared.canResetSession)
+                assertEquals(0, cleared.completedFocus)
+                assertEquals(mode, cleared.mode)
+                assertEquals(active.durationMs, cleared.remainingMs)
+                assertEquals(TimerStatus.IDLE, cleared.status)
+            }
+        }
+    }
+
+    @Test fun mainResetRequiresCycleAndProgressAndKeepsJustCompletedFocus() {
+        assertFalse(idle().canResetSession)
+        val disabled = idle(2).copy(settings = short.copy(cycleEnabled = false))
+        assertFalse(disabled.canResetSession)
+        assertEquals(2, engine.resetFromMain(disabled, now).snapshot.completedFocus)
+        val active = running(1)
+        advance(active.durationMs)
+        val stopped = engine.resetFromMain(active, now).snapshot
+        assertEquals(TimerMode.SHORT_BREAK, stopped.mode)
+        assertEquals(2, stopped.completedFocus)
+        assertTrue(stopped.canResetSession)
+        assertEquals(0, engine.resetFromMain(complete(running()), now).snapshot.completedFocus)
+    }
+
     @Test fun resetTimerPreservesCycleAndMode() {
         val s = running(3)
         val reset = engine.resetTimer(s, now).snapshot

@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                     exactAlarmsEnabled = exactEnabled,
                     onStart = { update { app.repository.start() } },
                     onPause = { update { app.repository.pause(current.snapshot.generation) } },
-                    onResetTimer = { update { app.repository.resetTimer() } },
+                    onResetTimer = { update { app.repository.resetFromMain(current.snapshot.generation) } },
                     onResetCycle = { update { app.repository.resetCycle() } },
                     onMode = { mode -> update { app.repository.selectMode(mode) } },
                     onSettings = { settings -> update { app.repository.updateSettings(settings) } },

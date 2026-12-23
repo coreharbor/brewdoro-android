@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.coreharbor.brewdoro.R
 import io.github.coreharbor.brewdoro.domain.ClockReading
 import io.github.coreharbor.brewdoro.domain.TimerEngine
 import io.github.coreharbor.brewdoro.domain.TimerMode
@@ -66,7 +68,7 @@ class BrewdoroUiTest {
                             notificationEnabled = false, exactAlarmsEnabled = false,
                             onStart = { state = engine.start(state, now).snapshot },
                             onPause = { state = engine.pause(state, now).snapshot },
-                            onResetTimer = { state = engine.resetTimer(state, now).snapshot },
+                            onResetTimer = { state = engine.resetFromMain(state, now).snapshot },
                             onResetCycle = { cycleResets++; state = engine.resetCycle(state, now).snapshot },
                             onMode = { state = engine.selectMode(state, it, now).snapshot },
                             onSettings = { state = engine.settings(state, it, now).snapshot },
@@ -187,6 +189,25 @@ class BrewdoroUiTest {
         compose.onNodeWithTag("open_settings").assertHeightIsAtLeast(48.dp).assertIsEnabled()
         compose.onNodeWithTag("primary_action").assertHeightIsAtLeast(48.dp)
         compose.onNodeWithTag("reset_timer").assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test fun mainResetChangesLabelAndClearsProgressWithoutLeavingBreak() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val reset = context.getString(R.string.reset_short)
+        val session = context.getString(R.string.reset_session)
+        state = engine.start(TimerSnapshot(mode = TimerMode.SHORT_BREAK, completedFocus = 2), now).snapshot
+        launch()
+        val button = compose.onNodeWithTag("reset_timer")
+        button.assertTextEquals(reset).performClick()
+        button.assertTextEquals(session)
+        compose.runOnIdle { assertEquals(2, state.completedFocus) }
+        button.performClick()
+        button.assertTextEquals(reset)
+        compose.runOnIdle {
+            assertEquals(0, state.completedFocus)
+            assertEquals(TimerMode.SHORT_BREAK, state.mode)
+            assertEquals(0, cycleResets)
+        }
     }
 
     @Test fun startPauseResetAndPresetControlsRemainFunctional() {

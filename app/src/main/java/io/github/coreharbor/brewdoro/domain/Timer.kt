@@ -42,6 +42,10 @@ data class TimerSnapshot(
     val deadlineWallMs: Long? = null,
     val bootId: String? = null,
 ) {
+    // IDLE snapshots always hold the full duration.
+    val canResetSession: Boolean
+        get() = settings.cycleEnabled && completedFocus > 0 && status == TimerStatus.IDLE
+
     init {
         require(durationMs in 60_000L..10_800_000L)
         require(remainingMs in 0..durationMs && completedFocus in 0..4)
@@ -138,6 +142,12 @@ class TimerEngine(private val newId: () -> String = { UUID.randomUUID().toString
         if (s.status != TimerStatus.RUNNING || current.completedMode != null) return current
         return current.copy(snapshot = s.copy(status = TimerStatus.PAUSED, remainingMs = remaining(s, now),
             deadlineElapsedMs = null, deadlineWallMs = null, bootId = null, generation = newId()))
+    }
+
+    fun resetFromMain(snapshot: TimerSnapshot, now: ClockReading): Transition {
+        // Decide before reconciliation: a just-expired focus must still count.
+        if (!snapshot.canResetSession) return resetTimer(snapshot, now)
+        return Transition(idle(snapshot.copy(completedFocus = 0), snapshot.mode))
     }
 
     fun resetTimer(snapshot: TimerSnapshot, now: ClockReading): Transition {

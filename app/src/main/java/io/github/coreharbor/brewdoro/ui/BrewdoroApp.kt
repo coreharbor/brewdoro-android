@@ -212,12 +212,12 @@ private fun MainTimerScreen(
                             // than breaking the last letter into a narrow side-by-side button.
                             PrimaryAction(state, onStart, onPause, Modifier.fillMaxWidth())
                             Spacer(Modifier.height(4.dp))
-                            ResetAction(onResetTimer, Modifier.fillMaxWidth())
+                            ResetAction(state, onResetTimer, Modifier.fillMaxWidth())
                         } else {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 PrimaryAction(state, onStart, onPause, Modifier.weight(1f))
-                                ResetAction(onResetTimer, Modifier.weight(0.65f))
+                                ResetAction(state, onResetTimer, Modifier.weight(if (state.canResetSession) 1.15f else 0.65f))
                             }
                         }
                         Spacer(Modifier.height(8.dp))
@@ -233,7 +233,7 @@ private fun MainTimerScreen(
                     Spacer(Modifier.height(26.dp))
                     PrimaryAction(state, onStart, onPause, Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
-                    ResetAction(onResetTimer)
+                    ResetAction(state, onResetTimer)
                     Spacer(Modifier.height(28.dp))
                     ModePicker(state, onMode)
                 }
@@ -264,9 +264,10 @@ private fun PrimaryAction(state: TimerSnapshot, onStart: () -> Unit, onPause: ()
 }
 
 @Composable
-private fun ResetAction(onResetTimer: () -> Unit, modifier: Modifier = Modifier) {
+private fun ResetAction(state: TimerSnapshot, onResetTimer: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(onClick = onResetTimer, modifier = modifier.heightIn(min = 48.dp).testTag("reset_timer")) {
-        Text(stringResource(R.string.reset_short), fontSize = 13.sp, color = LinuxPalette.Muted, textAlign = TextAlign.Center)
+        val label = if (state.canResetSession) R.string.reset_session else R.string.reset_short
+        Text(stringResource(label), fontSize = 13.sp, color = LinuxPalette.Muted, textAlign = TextAlign.Center)
     }
 }
 

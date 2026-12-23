@@ -150,5 +150,14 @@ class MainActivityAutoCycleTest {
         compose.onNodeWithTag("reset_timer").performScrollTo().performClick()
         awaitPrimary(R.string.start)
         assertEquals(TimerStatus.IDLE, app.repository.peek().snapshot.status)
+        assertEquals(1, app.repository.peek().snapshot.completedFocus)
+        val reset = compose.onNodeWithTag("reset_timer")
+        reset.assertTextEquals(context.getString(R.string.reset_session)).performClick()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(hasTestTag("reset_timer") and hasText(context.getString(R.string.reset_short)))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(0, app.repository.peek().snapshot.completedFocus)
+        assertEquals(TimerMode.FOCUS, app.repository.peek().snapshot.mode)
     }
 }

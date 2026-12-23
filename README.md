@@ -2,9 +2,9 @@
 
 An offline Pomodoro timer with an animated coffee cup. Android companion to [Brewdoro for Linux](https://github.com/coreharbor/brewdoro), implemented independently in Kotlin and Jetpack Compose.
 
-**Status:** Linux-style Android preview 0.1.4 with selectable completion alerts, optional focus screen-on and subtle fluid coffee: 122 JVM tests and 19 UI tests pass, lint has no errors, APK signature verified. Real screenshots and UI smoke checks run on an Android 16/API36 emulator; physical-phone background validation is still pending. Debug-signed development preview, not a production release.
+**Preview 0.1.5** adds the [Linux reset behavior](docs/LINUX_BEHAVIOR.md). Reset stops the current timer. When the timer is idle and the cycle has progress, the button changes to **Reset session**. Tap it to clear progress and keep the selected mode. The full reset in Settings still switches to focus.
 
-[Verification report](docs/VERIFICATION.md) · [Successful CI](https://github.com/coreharbor/brewdoro-android/actions/runs/38748155393) · [Linux parity criteria](docs/LINUX_PARITY.md)
+[0.1.4 verification report](docs/VERIFICATION.md) · [0.1.4 CI](https://github.com/coreharbor/brewdoro-android/actions/runs/38748155393) · [Linux parity criteria](docs/LINUX_PARITY.md)
 
 <img src="docs/images/android-linux-main-ru.png" alt="Actual Android16 emulator screenshot of the minimal Linux-style Brewdoro main screen" width="280">
 
@@ -12,7 +12,7 @@ An offline Pomodoro timer with an animated coffee cup. Android companion to [Bre
 
 Landscape adapts to available space; normal-font controls fit without scrolling even at640x360dp. Very short windows/large fonts have scroll fallback with full-width action labels. Rotation/recreation retains running/paused sessions and settings drafts.
 
-**Updating older previews:** uninstall 0.1.3 (or older) before installing 0.1.4, because their debug signing certificates differ. Local timer/settings are cleared on uninstall.
+**Installing the preview** — This APK uses a development signing key. If Android reports a signature conflict, record your settings before uninstalling the previous preview. Uninstalling clears the local timer and settings.
 
 Press Start once: focus → short break → focus; after four focus sessions, long break → a fresh cycle. Cycle and autostart default ON; either can be disabled behind the gear. Background transitions require Android alarm access and may be delayed by power restrictions.
 

@@ -63,6 +63,7 @@
         <item quantity="one">%d second</item>
         <item quantity="other">%d seconds</item>
     </plurals>
+    <string name="reset_session">Reset session</string>
     <string name="reset_short">Reset</string>
     <string name="session_position">Session %1$d of 4</string>
     <string name="preset_minutes">%1$d min</string>

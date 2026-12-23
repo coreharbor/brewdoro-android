@@ -67,6 +67,7 @@
         <item quantity="many">%d секунд</item>
         <item quantity="other">%d секунды</item>
     </plurals>
+    <string name="reset_session">Сбросить сессию</string>
     <string name="reset_short">Сбросить</string>
     <string name="session_position">Сессия %1$d из 4</string>
     <string name="preset_minutes">%1$d мин</string>
